@@ -1,0 +1,173 @@
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="./">
+      <svg width="33" height="33" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="#104e43"/><path d="M7 22V10l9 12V10l9 12" stroke="#fffbe9" stroke-width="3" stroke-linejoin="round" fill="none"/></svg>
+      NovaCart
+    </a>
+    <nav>
+      <button [class.active]="view()==='store'||view()==='product'" [disabled]="busy()" (click)="visit('store')">{{t('Store','Tienda')}}</button>
+      <button [class.active]="view()==='orders'" [disabled]="busy()" (click)="visit('orders')">{{t('Orders','Pedidos')}}</button>
+      <button [class.active]="view()==='admin'" [disabled]="busy()" (click)="visit('admin')">{{t('Admin','Administrar')}}</button>
+    </nav>
+    <button class="language" (click)="toggle()">{{t('Español','English')}}</button>
+    <button class="primary bag" [attr.aria-label]="t('Cart','Carrito')" [disabled]="busy()" (click)="visit('cart')">
+      <svg width="18" height="20" viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 6h14l1 14H2zM7 9V5a3 3 0 016 0v4"/></svg>
+      <span>{{t('Cart','Carrito')}}</span> {{count}}
+    </button>
+  </div>
+</header>
+<main class="wrap" [attr.aria-busy]="busy()">
+  <div class="meta">
+    <a href="https://carlosrcardoza.uk/">↖ {{t('Portfolio','Portafolio')}}</a>
+    <span>{{t('Demo only · No real charges','Demo · Sin cobros reales')}}</span>
+  </div>
+  @if(message();as code) {
+    <div class="notice" role="status">
+      {{text(messages[code])}}
+      @if(code==='EXPIRED'||code==='NETWORK'){<button (click)="refresh()">{{t('Reload','Recargar')}}</button>}
+      @if(code==='ADDED'){<button [disabled]="busy()" (click)="visit('cart')">{{t('View cart','Ver carrito')}} →</button>}
+    </div>
+  }
+  @if(!store().products.length && busy()) { <p role="status">{{t('Opening store…','Abriendo tienda…')}}</p> }
+  @else if(store().products.length){
+  @switch(view()) {
+    @case('store') {
+      <section class="hero">
+        <div>
+          <p class="eyebrow">{{t('THE DESK COLLECTION','COLECCIÓN DE ESCRITORIO')}}</p>
+          <h1>{{t('Studio essentials','Lo esencial para tu estudio')}}<em>.</em></h1>
+        </div>
+        <label class="search">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+          <input type="search" [(ngModel)]="query" [placeholder]="t('Search products','Buscar productos')" [attr.aria-label]="t('Search products','Buscar productos')">
+        </label>
+      </section>
+      <div class="filters">
+        @for(c of categories;track c){
+          <button [attr.aria-pressed]="category===c" (click)="category=c;message.set('')">{{text(groups[c])}}</button>
+        }
+        <small>{{matches.length}} {{matches.length===1?t('product','producto'):t('products','productos')}}</small>
+      </div>
+      <section class="grid">
+        @for(p of matches;track p.sku){
+          <article>
+            <button class="tile" (click)="open(p.sku)" [attr.aria-label]="p.name">
+              <product-art [sku]="p.sku"/>
+              <span class="productName">{{p.name}} <strong>{{money(p.price)}}</strong></span>
+            </button>
+            <div class="foot">
+              <small>{{p.stock?p.stock+' '+t('in stock','disponibles'):t('Sold out','Agotado')}}</small>
+              <button class="add" [disabled]="full(p)" (click)="change(p,1)" [attr.aria-label]="t('Add ','Agregar ')+p.name">+ {{t('Add','Agregar')}}</button>
+            </div>
+          </article>
+        } @empty {
+          <div><p>{{t('No products found.','No hay coincidencias.')}}</p>
+          <button class="primary" (click)="category='All';query=''">{{t('Clear filters','Quitar filtros')}}</button></div>
+        }
+      </section>
+    }
+    @case('product') {
+      <button class="link" (click)="show('store')">← {{t('All products','Todos los productos')}}</button>
+      @if(product(selected);as p){
+        <div class="detail">
+          <product-art [sku]="p.sku"/>
+          <section>
+            <p class="eyebrow">{{text(groups[details[p.sku][0]])}}</p>
+            <h1>{{p.name}}</h1>
+            <h2>{{money(p.price)}}</h2>
+            <p>{{details[p.sku][es()?2:1]}}</p>
+            <p>{{p.stock}} {{t('in stock','disponibles')}}</p>
+            <button class="primary" [disabled]="full(p)" (click)="change(p,1)">{{t('Add to cart','Agregar al carrito')}}</button>
+          </section>
+        </div>
+      }
+    }
+    @case('cart') {
+      <section class="sheet">
+        <h1>{{t('Your cart','Tu carrito')}}</h1>
+        @for(p of cart;track p.sku){
+          <div class="row">
+            <product-art [sku]="p.sku"/>
+            <div class="grow"><b>{{p.name}}</b><small>{{money(p.price)}} · {{p.stock}} {{t('in stock','disponibles')}}</small></div>
+            <div class="step">
+              <button (click)="change(p,-1)" [attr.aria-label]="t('Decrease ','Disminuir ')+p.name">−</button>
+              {{p.quantity}}
+              <button (click)="change(p,1)" [disabled]="full(p)" [attr.aria-label]="t('Increase ','Aumentar ')+p.name">+</button>
+            </div>
+            <strong>{{money(p.price*p.quantity)}}</strong>
+            <button class="link" (click)="change(p,-p.quantity)">{{t('Remove','Quitar')}}</button>
+          </div>
+        } @empty { <p>{{t('Your cart is empty.','Tu carrito está vacío.')}}</p> }
+        @if(count){
+          <h2 class="total">Total <span>{{money(total)}}</span></h2>
+          @if(!canPay){<p>{{text(messages['STOCK'])}}</p>}
+          <button class="primary" [disabled]="!canPay||busy()" (click)="show('payment')">{{t('Checkout','Pagar')}}</button>
+        }
+        <button class="link" (click)="show('store')">{{t('Continue shopping','Seguir comprando')}}</button>
+      </section>
+    }
+    @case('payment') {
+      <section class="sheet">
+        <p class="eyebrow">{{t('SIMULATED PAYMENT','PAGO SIMULADO')}}</p>
+        <h1>{{t('Checkout','Pagar')}}</h1>
+        @for(p of cart;track p.sku){
+          <div class="row">{{p.quantity}} × {{p.name}} <strong>{{money(p.quantity*p.price)}}</strong></div>
+        }
+        <h2 class="total">Total USD <span>{{money(total)}}</span></h2>
+        <p>{{t('Try either outcome. No money or payment details are involved.','Prueba ambos resultados. No hay cobros ni se solicitan datos de pago.')}}</p>
+        <div class="actions">
+          <button class="primary" [disabled]="busy()||!canPay" (click)="pay('APPROVE')">{{t('Approve','Aprobar')}}</button>
+          <button class="outline" [disabled]="busy()" (click)="pay('DECLINE')">{{t('Decline','Rechazar')}}</button>
+          <button class="link" [disabled]="busy()" (click)="show('cart')">{{t('Edit cart','Editar carrito')}}</button>
+        </div>
+      </section>
+    }
+    @case('invoice') {
+      @if(invoice();as order){
+        <section class="sheet">
+          <p class="eyebrow">NOVACART · {{t('DEMO RECEIPT','COMPROBANTE DE DEMO')}}</p>
+          <h1>{{t('Invoice','Factura')}} #{{order.number}}</h1>
+          <p>{{date(order.createdAt)}} · {{text(states[order.status])}}</p>
+          @for(line of order.items;track line.sku){
+            <div class="row">{{product(line.sku)?.name}} · {{line.quantity}} × {{money(line.price)}}<strong>{{money(line.price*line.quantity)}}</strong></div>
+          }
+          <h2 class="total">Total USD <span>{{money(order.total)}}</span></h2>
+          <p>{{t('Simulated transaction. For demonstration only.','Transacción simulada. Sin valor fiscal.')}}</p>
+          <button class="primary" (click)="print()">{{t('Print / Save PDF','Imprimir / Guardar PDF')}}</button>
+          <button class="link" [disabled]="busy()" (click)="visit('orders')">{{t('View orders','Ver pedidos')}}</button>
+        </section>
+      }
+    }
+    @default {
+      @let admin=view()==='admin';
+      <section class="sheet">
+        <p class="eyebrow">{{admin?t('ADMIN · YOUR DEMO ONLY','ADMINISTRACIÓN · SOLO TU DEMO'):t('CUSTOMER','CLIENTE')}}</p>
+        <h1>{{admin?t('Store manager','Administrar tienda'):t('My orders','Mis pedidos')}}</h1>
+        @if(admin){<h2>{{t('Orders','Pedidos')}}</h2>}
+        @for(order of store().orders;track order.number){
+          <div class="row">
+            <div class="grow"><b>#{{order.number}} · {{money(order.total)}}</b><small>{{date(order.createdAt)}}</small></div>
+            <span class="badge">{{text(states[order.status])}}</span>
+            @if(admin && order.status!=='SHIPPED'){
+              <button class="primary" [disabled]="busy()" (click)="advance(order)">{{order.status==='PAID'?t('Pack order','Empacar pedido'):t('Ship order','Enviar pedido')}}</button>
+            }
+            <button class="link" (click)="receipt(order)">{{t('Invoice','Factura')}}</button>
+          </div>
+        } @empty {<p>{{t('No orders yet.','Todavía no hay pedidos.')}}</p>}
+        @if(admin){
+          <h2>{{t('Inventory','Inventario')}}</h2>
+          @for(p of store().products;track p.sku){
+            <div class="row">
+              <div class="grow"><b>{{p.name}}</b><small>{{p.stock}} {{t('in stock','disponibles')}}</small></div>
+              <input #units type="number" min="0" max="999" required [value]="p.stock" [attr.aria-label]="t('Stock for ','Existencias de ')+p.name">
+              <button class="outline" (click)="save(p,units.valueAsNumber)" [disabled]="busy()">{{t('Save','Guardar')}}</button>
+            </div>
+          }
+        }
+      </section>
+    }
+  }
+  }
+</main>
+<footer class="wrap">NovaCart · {{t('Private demo session · 30 minutes','Sesión privada de demostración · 30 minutos')}}</footer>
+

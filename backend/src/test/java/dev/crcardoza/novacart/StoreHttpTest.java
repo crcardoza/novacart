@@ -54,6 +54,26 @@ class StoreHttpTest {
         assertThat(store().get("orders").size()).isZero();
     }
 
+    @Test void rejectsCoercionAndClientPrices() throws Exception {
+        String payload=checkout(UUID.randomUUID(),1);
+        for(var value:List.of("1.7","\"1\"","1,\"price\":1")) {
+            call("checkout",payload.replace("1}]",value+"}]"),400);
+        }
+        call("checkout",payload.replace("\"APPROVE\"","0"),400);
+        assertThat(stock()).isEqualTo(6);
+    }
+
+    @Test void repricesMultipleItemsAndHonoursReorderedRetries() throws Exception {
+        String original=checkout(UUID.randomUUID(),2);
+        String keyboard="{\"sku\":\"keys\",\"quantity\":2}";
+        String speaker="{\"sku\":\"echo\",\"quantity\":3}";
+        var first=call("checkout",original.replace(keyboard,keyboard+","+speaker),200);
+        assertThat(first.get("total").asInt()).isEqualTo(26150);
+        var retry=call("checkout",original.replace(keyboard,speaker+","+keyboard),200);
+        assertThat(retry.get("total").asInt()).isEqualTo(26150);
+        assertThat(stock()).isEqualTo(4);
+    }
+
     @Test void repeatedParallelCheckoutCommitsOnce() throws Exception {
         String payload=checkout(UUID.randomUUID(),1);
         assertThat(race(i->payload)).containsOnly(200);
@@ -93,6 +113,15 @@ class StoreHttpTest {
         openStore();
         call("role",ADMIN,200);
         call("advance",packed,404);
+    }
+
+    @Test void everyOrderTransitionIsExplicit() {
+        for (var from:Shop.Status.values()) {
+            for (var to:Shop.Status.values()) {
+                boolean allowed=Set.of("PAID-PACKED","PACKED-SHIPPED").contains(from+"-"+to);
+                assertThat(from.canAdvance(to)).as("%s to %s",from,to).isEqualTo(allowed);
+            }
+        }
     }
 
     @Test void refusesCrossOriginWrites() throws Exception {

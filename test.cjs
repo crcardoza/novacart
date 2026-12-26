@@ -9,13 +9,14 @@ async function run() {
     const url = process.env.URL_TEST || 'http://127.0.0.1:18411/';
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
-    const click = name => page.getByRole('button', {name, exact: true}).first().click();
+    const button = name => page.getByRole('button', {name, exact: true}).first();
+    const click = name => button(name).click();
     const has = text => page.getByText(text, {exact: true}).first().waitFor();
     const layout = async () => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await page.goto(url);
-    await has('Studio Keys');
+    await button('Studio Keys').waitFor();
     await click('Audio');
-    assert.equal(await page.getByText('Studio Keys',{exact:true}).count(), 0);
+    assert.equal(await button('Studio Keys').count(), 0);
     await click('All');
     await page.locator('input[type=search]').fill('keys');
     await click('Español');
@@ -30,6 +31,10 @@ async function run() {
     await click('Approve');
     await has('Invoice #1');
     await has('$49.00');
+    await page.emulateMedia({media:'print'});
+    assert.equal(await button('Admin').isVisible(),false);
+    assert.ok((await page.pdf()).length>1000);
+    await page.emulateMedia({media:'screen'});
     await page.reload();
     await click('Orders');
     await has('Paid');
@@ -43,7 +48,7 @@ async function run() {
     await click('Español');
     await page.setViewportSize({width: 360, height: 800});
     await page.reload();
-    await has('Studio Keys');
+    await button('Studio Keys').waitFor();
     assert.equal(await page.locator('html').getAttribute('lang'),'es');
     await layout();
     await click('Pedidos');
@@ -56,7 +61,13 @@ async function run() {
     await layout();
     await click('Tienda');
     await click('English');
+    await button('Studio Keys').waitFor();
+    await layout();
     const other=await browser.newPage();
+    await other.route('**/api/store', async route => {
+      await new Promise(resolve => setTimeout(resolve,500));
+      await route.continue();
+    }, {times:1});
     await other.goto(url);
     await other.getByRole('button',{name:'Orders',exact:true}).click();
     await other.getByText('No orders yet.', {exact:true}).waitFor();
