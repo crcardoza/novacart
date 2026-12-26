@@ -26,6 +26,13 @@ async function run() {
     await click('Add to cart');
     await click('Cart');
     await click('Checkout');
+    const checkout = '**/api/checkout';
+    await page.route(checkout, route=>route.fulfill({status:409,json:{code:'STOCK'}}),{times:1});
+    await click('Approve');
+    await has('Not enough stock. Check your cart.');
+    await page.route(checkout, route=>route.fulfill({status:503,json:{}}),{times:1});
+    await click('Approve');
+    await page.getByRole('status').filter({hasText:'Unable to confirm. Retry or check Orders.'}).waitFor();
     await click('Decline');
     await has('Payment declined. Your cart is unchanged.');
     await click('Approve');
@@ -79,4 +86,3 @@ async function run() {
   }
 }
 run().catch(error=>{console.error(error);process.exitCode=1;});
-
