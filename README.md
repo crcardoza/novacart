@@ -1,5 +1,7 @@
 # NovaCart
 
+Sort the storefront by price with PrimeNG Select. Choose Featured to restore catalog order.
+
 [Open the store / Abrir tienda](https://carlosrcardoza.uk/labs/novacart/) · [Portfolio](https://carlosrcardoza.uk/#projects)
 
 A bilingual storefront for a fictional desk accessories shop. Try the customer and warehouse workflows in the same private demo. No personal details, real payments or deliveries.

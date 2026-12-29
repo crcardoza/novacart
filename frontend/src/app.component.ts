@@ -1,3 +1,4 @@
+import {SelectModule} from 'primeng/select';
 import { Component, HostListener, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -8,7 +9,7 @@ type View = 'store'|'product'|'cart'|'payment'|'orders'|'invoice'|'admin';
 const shared = /(^|\.)carlosrcardoza\.uk$/.test(location.hostname);
 
 @Component({
-  selector:'nova-app', standalone:true, imports:[FormsModule,ProductArt],
+  selector:'nova-app', standalone:true, imports:[SelectModule,FormsModule,ProductArt],
   templateUrl:'./app.component.html'
 })
 export class AppComponent {
@@ -25,6 +26,12 @@ export class AppComponent {
   readonly view=signal<View>('store');
   readonly invoice=signal<Order|null>(null);
 
+  orderBy=0;
+  get sorting(){
+    return [{label:this.t('Featured','Destacados'),value:0},
+      {label:this.t('Price: low to high','Precio: menor a mayor'),value:1},
+      {label:this.t('Price: high to low','Precio: mayor a menor'),value:-1}];
+  }
   query='';
   category:Category='All';
   selected:Sku='keys';
@@ -62,8 +69,9 @@ export class AppComponent {
   }
   product(sku:Sku) { return this.store().products.find(p=>p.sku===sku); }
   get matches() {
-    return this.store().products.filter(p=>(this.category==='All'||this.category===details[p.sku][0])
+    const found=this.store().products.filter(p=>(this.category==='All'||this.category===details[p.sku][0])
       && p.name.toLowerCase().includes(this.query.trim().toLowerCase()));
+    return this.orderBy?found.sort((a,b)=>this.orderBy*(a.price-b.price)):found;
   }
   get cart() {
     return this.store().products.map(p=>({...p,quantity:this.quantity(p.sku)})).filter(p=>p.quantity>0);

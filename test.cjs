@@ -15,8 +15,14 @@ async function run() {
     const layout = async () => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await page.goto(url);
     await button('Studio Keys').waitFor();
+    await page.getByRole('combobox',{name:'Sort by'}).click();
+    await page.getByRole('option',{name:'Price: low to high'}).click();
+    await page.locator('p-select').getByText('Price: low to high',{exact:true}).first().waitFor();
+    const amounts=await page.locator('.productName strong').allTextContents();
+    const prices=amounts.map(x=>Number(x.replace(/[^0-9.]/g,'')));
+    assert.deepEqual(prices,[...prices].sort((a,b)=>a-b));
     await click('Audio');
-    assert.equal(await button('Studio Keys').count(), 0);
+    await button('Studio Keys').waitFor({state:'detached'});
     await click('All');
     await page.locator('input[type=search]').fill('keys');
     await click('Español');

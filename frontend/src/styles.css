@@ -119,3 +119,10 @@ footer.wrap{margin-top:60px;border-top:1px solid var(--line);padding:24px 0 38px
   .row{break-inside:avoid}
 }
 .shared-art{position:absolute}
+
+.p-select,.p-datepicker{min-width:0;max-width:100%;min-height:44px;align-items:center;--p-select-border-radius:12px}
+.p-select-label{font-size:.94rem;line-height:1.5}
+.p-select-option{min-height:44px}
+.p-select-overlay{border-radius:14px;box-shadow:0 12px 32px #172b4221}
+.p-select-option.p-select-option-selected{font-weight:700}
+.p-select-option.p-select-option-selected::after{content:'✓';margin-left:auto}

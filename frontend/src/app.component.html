@@ -47,6 +47,7 @@
           <button [attr.aria-pressed]="category===c" (click)="category=c;message.set('')">{{text(groups[c])}}</button>
         }
         <small>{{matches.length}} {{matches.length===1?t('product','producto'):t('products','productos')}}</small>
+        <p-select [options]="sorting" [(ngModel)]="orderBy" [ariaLabel]="t('Sort by','Ordenar por')" optionLabel="label" optionValue="value"/>
       </div>
       <section class="grid">
         @for(p of matches;track p.sku){
