@@ -1,3 +1,10 @@
+<div class="portfolio-bar">
+  <a class="return-home" href="https://carlosrcardoza.uk/">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+    <span lang="en">Back to portfolio</span><span lang="es">Volver al portafolio</span>
+  </a>
+  <button class="language" (click)="toggle()">{{t('Español','English')}}</button>
+</div>
 <header>
   <div class="wrap nav">
     <a class="brand" href="./">
@@ -9,7 +16,7 @@
       <button [class.active]="view()==='orders'" [disabled]="busy()" (click)="visit('orders')">{{t('Orders','Pedidos')}}</button>
       <button [class.active]="view()==='admin'" [disabled]="busy()" (click)="visit('admin')">{{t('Admin','Administrar')}}</button>
     </nav>
-    <button class="language" (click)="toggle()">{{t('Español','English')}}</button>
+
     <button class="primary bag" [attr.aria-label]="t('Cart','Carrito')" [disabled]="busy()" (click)="visit('cart')">
       <svg width="18" height="20" viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 6h14l1 14H2zM7 9V5a3 3 0 016 0v4"/></svg>
       <span>{{t('Cart','Carrito')}}</span> {{count}}
@@ -18,7 +25,7 @@
 </header>
 <main class="wrap" [attr.aria-busy]="busy()">
   <div class="meta">
-    <a href="https://carlosrcardoza.uk/">↖ {{t('Portfolio','Portafolio')}}</a>
+
     <span>{{t('Demo only · No real charges','Demo · Sin cobros reales')}}</span>
   </div>
   @if(message();as code) {
@@ -171,4 +178,3 @@
   }
 </main>
 <footer class="wrap">NovaCart · {{t('Private demo session · 30 minutes','Sesión privada de demostración · 30 minutos')}}</footer>
-
